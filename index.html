@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同棲・ルームシェア 生活費 公平割り計算機</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-pink-50 text-gray-800 min-h-screen">
+<div class="max-w-5xl mx-auto px-4 py-8">
+  <h1 class="text-3xl font-bold text-center mb-2 text-pink-700">🏡 同棲・ルームシェア 生活費 公平割り計算機</h1>
+  <p class="text-center text-pink-500 mb-8">収入比例・均等・カスタムの3方式で分担額を比較</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- 設定パネル -->
+    <div class="space-y-4">
+      <!-- 人数 -->
+      <div class="bg-white rounded-xl shadow p-4">
+        <h2 class="font-bold text-pink-700 mb-3">👥 人数設定</h2>
+        <div class="flex gap-2">
+          <button onclick="setPersonCount(2)" id="btn-2" class="flex-1 py-2 rounded-lg font-bold border-2 border-pink-400 bg-pink-50 text-pink-700 transition-colors">2人</button>
+          <button onclick="setPersonCount(3)" id="btn-3" class="flex-1 py-2 rounded-lg font-bold border-2 border-gray-200 transition-colors">3人</button>
+          <button onclick="setPersonCount(4)" id="btn-4" class="flex-1 py-2 rounded-lg font-bold border-2 border-gray-200 transition-colors">4人</button>
+        </div>
+      </div>
+
+      <!-- メンバー -->
+      <div class="bg-white rounded-xl shadow p-4">
+        <h2 class="font-bold text-pink-700 mb-3">🧑 メンバー情報</h2>
+        <div id="members-form" class="space-y-3"></div>
+      </div>
+
+      <!-- 費目追加 -->
+      <div class="bg-white rounded-xl shadow p-4">
+        <h2 class="font-bold text-pink-700 mb-3">💸 費目追加</h2>
+        <div class="space-y-2 mb-3">
+          <input id="expense-name" type="text" placeholder="費目名（例: 家賃）"
+            class="w-full border border-pink-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+          <input id="expense-amount" type="number" placeholder="金額 (円)" min="0"
+            class="w-full border border-pink-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+        </div>
+        <div class="flex gap-2 flex-wrap mb-2">
+          <button onclick="addPresetExpense('家賃', 80000)" class="text-xs bg-pink-50 border border-pink-200 text-pink-600 px-2 py-1 rounded-lg hover:bg-pink-100">🏠家賃</button>
+          <button onclick="addPresetExpense('光熱費', 10000)" class="text-xs bg-pink-50 border border-pink-200 text-pink-600 px-2 py-1 rounded-lg hover:bg-pink-100">⚡光熱費</button>
+          <button onclick="addPresetExpense('食費', 30000)" class="text-xs bg-pink-50 border border-pink-200 text-pink-600 px-2 py-1 rounded-lg hover:bg-pink-100">🍚食費</button>
+          <button onclick="addPresetExpense('ネット', 5000)" class="text-xs bg-pink-50 border border-pink-200 text-pink-600 px-2 py-1 rounded-lg hover:bg-pink-100">🌐ネット</button>
+          <button onclick="addPresetExpense('日用品', 8000)" class="text-xs bg-pink-50 border border-pink-200 text-pink-600 px-2 py-1 rounded-lg hover:bg-pink-100">🧴日用品</button>
+        </div>
+        <button onclick="addExpense()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-2 rounded-xl font-bold transition-colors">
+          追加
+        </button>
+      </div>
+
+      <!-- 費目リスト -->
+      <div class="bg-white rounded-xl shadow p-4">
+        <h2 class="font-bold text-pink-700 mb-3">📋 費目リスト</h2>
+        <div id="expenses-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+        <p id="no-expenses" class="text-gray-400 text-sm">費目を追加してください</p>
+        <div class="pt-3 border-t mt-3 flex justify-between items-center">
+          <span class="font-bold text-gray-700">合計</span>
+          <span class="font-bold text-pink-700 text-lg" id="total-amount">¥0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 結果パネル -->
+    <div class="lg:col-span-2 space-y-4">
+      <!-- 3方式比較表 -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h2 class="font-bold text-pink-700 mb-4">📊 分担額 3方式比較</h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead>
+              <tr class="bg-pink-50">
+                <th class="px-3 py-2 text-left rounded-l-lg">メンバー</th>
+                <th class="px-3 py-2 text-right text-orange-600">均等割り</th>
+                <th class="px-3 py-2 text-right text-blue-600">収入比例割り</th>
+                <th class="px-3 py-2 text-right text-green-600 rounded-r-lg">カスタム</th>
+              </tr>
+            </thead>
+            <tbody id="compare-table"></tbody>
+          </table>
+        </div>
+        <div id="custom-ratios" class="mt-4 p-4 bg-green-50 rounded-xl hidden">
+          <h3 class="font-bold text-green-700 mb-2">カスタム割合（合計100%）</h3>
+          <div id="custom-ratio-inputs" class="space-y-2"></div>
+          <div class="text-sm mt-2 flex justify-between">
+            <span class="text-gray-600">合計</span>
+            <span id="custom-total" class="font-bold">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 月次支払いスケジュール -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h2 class="font-bold text-pink-700 mb-4">📅 月次支払いスケジュール（均等割り基準）</h2>
+        <div id="schedule" class="overflow-x-auto"></div>
+        <p id="no-schedule" class="text-gray-400 text-sm">費目とメンバーを設定してください</p>
+      </div>
+
+      <!-- 方式別アドバイス -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-orange-50 rounded-xl p-4 border border-orange-200">
+          <h3 class="font-bold text-orange-700 mb-2">🤝 均等割り</h3>
+          <p class="text-xs text-orange-600">シンプルで公平感が高い。収入差が少ない場合に最適。揉めにくい。</p>
+        </div>
+        <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+          <h3 class="font-bold text-blue-700 mb-2">💼 収入比例割り</h3>
+          <p class="text-xs text-blue-600">可処分所得に占める割合が等しくなり、生活水準への影響が均等。収入差がある場合に推奨。</p>
+        </div>
+        <div class="bg-green-50 rounded-xl p-4 border border-green-200">
+          <h3 class="font-bold text-green-700 mb-2">⚙️ カスタム割り</h3>
+          <p class="text-xs text-green-600">特殊事情（家事分担・部屋の広さ）を反映できる自由設定。合意形成が重要。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+let personCount = 2;
+let members = [
+  { name: 'Aさん', income: 250000 },
+  { name: 'Bさん', income: 200000 },
+];
+let expenses = [];
+let customRatios = [50, 50];
+
+const COLORS = ['#f472b6','#60a5fa','#4ade80','#fb923c'];
+
+function setPersonCount(n) {
+  personCount = n;
+  while (members.length < n) members.push({ name: String.fromCharCode(64 + members.length + 1) + 'さん', income: 200000 });
+  members = members.slice(0, n);
+  while (customRatios.length < n) customRatios.push(Math.floor(100 / n));
+  customRatios = customRatios.slice(0, n);
+  // Normalize to 100
+  const sum = customRatios.reduce((s, v) => s + v, 0);
+  if (sum !== 100) customRatios[0] += 100 - sum;
+
+  [2,3,4].forEach(i => {
+    const btn = document.getElementById('btn-' + i);
+    btn.className = i === n
+      ? 'flex-1 py-2 rounded-lg font-bold border-2 border-pink-400 bg-pink-50 text-pink-700 transition-colors'
+      : 'flex-1 py-2 rounded-lg font-bold border-2 border-gray-200 transition-colors';
+  });
+  renderMembersForm();
+  calculate();
+}
+
+function renderMembersForm() {
+  const form = document.getElementById('members-form');
+  form.innerHTML = '';
+  members.forEach((m, i) => {
+    const div = document.createElement('div');
+    div.className = 'flex items-center gap-2';
+    const dot = document.createElement('span');
+    dot.style.cssText = `display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[i]};flex-shrink:0`;
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.value = m.name;
+    nameInput.className = 'w-24 border border-pink-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-pink-400';
+    nameInput.oninput = () => { members[i].name = nameInput.value || m.name; calculate(); };
+    const incomeInput = document.createElement('input');
+    incomeInput.type = 'number';
+    incomeInput.value = m.income;
+    incomeInput.className = 'flex-1 border border-pink-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-pink-400';
+    incomeInput.placeholder = '月収(円)';
+    incomeInput.oninput = () => { members[i].income = parseFloat(incomeInput.value) || 0; calculate(); };
+    const label = document.createElement('span');
+    label.className = 'text-xs text-gray-400';
+    label.textContent = '円';
+    div.appendChild(dot);
+    div.appendChild(nameInput);
+    div.appendChild(incomeInput);
+    div.appendChild(label);
+    form.appendChild(div);
+  });
+}
+
+function addPresetExpense(name, amount) {
+  document.getElementById('expense-name').value = name;
+  document.getElementById('expense-amount').value = amount;
+  addExpense();
+}
+
+function addExpense() {
+  const name = document.getElementById('expense-name').value.trim();
+  const amount = parseFloat(document.getElementById('expense-amount').value) || 0;
+  if (!name || amount <= 0) { alert('費目名と金額を入力してください'); return; }
+  expenses.push({ name, amount });
+  document.getElementById('expense-name').value = '';
+  document.getElementById('expense-amount').value = '';
+  renderExpenses();
+  calculate();
+}
+
+function renderExpenses() {
+  const list = document.getElementById('expenses-list');
+  const noE = document.getElementById('no-expenses');
+  list.innerHTML = '';
+  if (expenses.length === 0) { noE.style.display = ''; document.getElementById('total-amount').textContent = '¥0'; return; }
+  noE.style.display = 'none';
+  let total = 0;
+  expenses.forEach((e, i) => {
+    total += e.amount;
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between py-1 border-b border-gray-50';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'text-sm';
+    nameEl.textContent = e.name;
+    const right = document.createElement('div');
+    right.className = 'flex items-center gap-2';
+    const amtEl = document.createElement('span');
+    amtEl.className = 'text-sm font-medium text-pink-700';
+    amtEl.textContent = '¥' + e.amount.toLocaleString();
+    const del = document.createElement('button');
+    del.textContent = '×';
+    del.className = 'text-gray-300 hover:text-red-400 text-xs';
+    del.onclick = () => { expenses.splice(i, 1); renderExpenses(); calculate(); };
+    right.appendChild(amtEl);
+    right.appendChild(del);
+    row.appendChild(nameEl);
+    row.appendChild(right);
+    list.appendChild(row);
+  });
+  document.getElementById('total-amount').textContent = '¥' + total.toLocaleString();
+}
+
+function calculate() {
+  const total = expenses.reduce((s, e) => s + e.amount, 0);
+  if (total === 0 || members.length === 0) { return; }
+
+  // Equal split
+  const equal = members.map(() => total / personCount);
+
+  // Income proportional
+  const totalIncome = members.reduce((s, m) => s + m.income, 0);
+  const proportional = totalIncome > 0
+    ? members.map(m => total * (m.income / totalIncome))
+    : equal;
+
+  // Custom
+  const customTotal = customRatios.reduce((s, v) => s + v, 0);
+  const custom = customTotal > 0
+    ? members.slice(0, personCount).map((_, i) => total * (customRatios[i] / customTotal))
+    : equal;
+
+  // Render compare table
+  const tbody = document.getElementById('compare-table');
+  tbody.innerHTML = '';
+  members.forEach((m, i) => {
+    const tr = document.createElement('tr');
+    tr.className = 'border-t border-gray-50';
+    const nameTd = document.createElement('td');
+    nameTd.className = 'px-3 py-3';
+    const nameContent = document.createElement('div');
+    nameContent.className = 'flex items-center gap-2 font-medium';
+    const dot = document.createElement('span');
+    dot.style.cssText = `display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[i]}`;
+    const nameText = document.createElement('span');
+    nameText.textContent = m.name;
+    const incomeText = document.createElement('div');
+    incomeText.className = 'text-xs text-gray-400';
+    incomeText.textContent = '月収 ¥' + m.income.toLocaleString();
+    nameContent.appendChild(dot);
+    nameContent.appendChild(nameText);
+    const nameWrap = document.createElement('div');
+    nameWrap.appendChild(nameContent);
+    nameWrap.appendChild(incomeText);
+    nameTd.appendChild(nameWrap);
+
+    const equalTd = document.createElement('td');
+    equalTd.className = 'px-3 py-3 text-right font-bold text-orange-600';
+    equalTd.textContent = '¥' + Math.round(equal[i]).toLocaleString();
+
+    const propTd = document.createElement('td');
+    propTd.className = 'px-3 py-3 text-right font-bold text-blue-600';
+    propTd.textContent = '¥' + Math.round(proportional[i]).toLocaleString();
+    const propPct = document.createElement('div');
+    propPct.className = 'text-xs text-blue-400';
+    propPct.textContent = totalIncome > 0 ? (m.income / totalIncome * 100).toFixed(1) + '%' : '-';
+    propTd.appendChild(propPct);
+
+    const custTd = document.createElement('td');
+    custTd.className = 'px-3 py-3 text-right font-bold text-green-600';
+    custTd.textContent = '¥' + Math.round(custom[i]).toLocaleString();
+
+    tr.appendChild(nameTd);
+    tr.appendChild(equalTd);
+    tr.appendChild(propTd);
+    tr.appendChild(custTd);
+    tbody.appendChild(tr);
+  });
+
+  // Total row
+  const totalTr = document.createElement('tr');
+  totalTr.className = 'border-t-2 border-gray-200 bg-gray-50';
+  ['合計', '¥'+total.toLocaleString(), '¥'+total.toLocaleString(), '¥'+total.toLocaleString()].forEach((t, i) => {
+    const td = document.createElement('td');
+    td.className = `px-3 py-2 font-bold ${i === 0 ? '' : 'text-right'}`;
+    td.textContent = t;
+    totalTr.appendChild(td);
+  });
+  tbody.appendChild(totalTr);
+
+  // Custom ratio inputs
+  const customSection = document.getElementById('custom-ratios');
+  customSection.classList.remove('hidden');
+  const customInputs = document.getElementById('custom-ratio-inputs');
+  customInputs.innerHTML = '';
+  members.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2';
+    const label = document.createElement('span');
+    label.className = 'text-sm text-gray-600 w-20';
+    label.textContent = m.name;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.value = customRatios[i];
+    input.min = 0;
+    input.max = 100;
+    input.className = 'w-20 border border-green-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-green-400';
+    input.oninput = () => {
+      customRatios[i] = parseFloat(input.value) || 0;
+      const sum = customRatios.slice(0, personCount).reduce((s, v) => s + v, 0);
+      const totalEl = document.getElementById('custom-total');
+      totalEl.textContent = sum + '%';
+      totalEl.className = `font-bold ${Math.abs(sum - 100) < 1 ? 'text-green-600' : 'text-red-600'}`;
+      calculate();
+    };
+    const pct = document.createElement('span');
+    pct.className = 'text-sm text-gray-400';
+    pct.textContent = '%';
+    row.appendChild(label);
+    row.appendChild(input);
+    row.appendChild(pct);
+    customInputs.appendChild(row);
+  });
+  const sum = customRatios.slice(0, personCount).reduce((s, v) => s + v, 0);
+  document.getElementById('custom-total').textContent = sum + '%';
+  document.getElementById('custom-total').className = `font-bold ${Math.abs(sum - 100) < 1 ? 'text-green-600' : 'text-red-600'}`;
+
+  // Schedule
+  renderSchedule(equal, total);
+}
+
+function renderSchedule(equal, total) {
+  const noS = document.getElementById('no-schedule');
+  const scheduleDiv = document.getElementById('schedule');
+  if (expenses.length === 0) { noS.style.display = ''; scheduleDiv.innerHTML = ''; return; }
+  noS.style.display = 'none';
+
+  const table = document.createElement('table');
+  table.className = 'min-w-full text-sm';
+
+  const thead = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  headerRow.className = 'bg-pink-50';
+  ['費目', '金額', ...members.map(m => m.name + '分')].forEach((h, i) => {
+    const th = document.createElement('th');
+    th.className = `px-3 py-2 ${i === 0 ? 'text-left rounded-l-lg' : 'text-right'} ${i === members.length + 1 ? 'rounded-r-lg' : ''}`;
+    th.textContent = h;
+    headerRow.appendChild(th);
+  });
+  thead.appendChild(headerRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  expenses.forEach(e => {
+    const tr = document.createElement('tr');
+    tr.className = 'border-t border-gray-100';
+    const nameTd = document.createElement('td');
+    nameTd.className = 'px-3 py-2 font-medium';
+    nameTd.textContent = e.name;
+    const amtTd = document.createElement('td');
+    amtTd.className = 'px-3 py-2 text-right text-gray-600';
+    amtTd.textContent = '¥' + e.amount.toLocaleString();
+    tr.appendChild(nameTd);
+    tr.appendChild(amtTd);
+    members.forEach(() => {
+      const td = document.createElement('td');
+      td.className = 'px-3 py-2 text-right text-pink-600 font-medium';
+      td.textContent = '¥' + Math.round(e.amount / personCount).toLocaleString();
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  // Total row
+  const totalTr = document.createElement('tr');
+  totalTr.className = 'border-t-2 border-pink-200 bg-pink-50 font-bold';
+  const t1 = document.createElement('td'); t1.className = 'px-3 py-2'; t1.textContent = '月次合計';
+  const t2 = document.createElement('td'); t2.className = 'px-3 py-2 text-right'; t2.textContent = '¥' + total.toLocaleString();
+  totalTr.appendChild(t1);
+  totalTr.appendChild(t2);
+  members.forEach((_, i) => {
+    const td = document.createElement('td');
+    td.className = 'px-3 py-2 text-right text-pink-700';
+    td.textContent = '¥' + Math.round(equal[i]).toLocaleString();
+    totalTr.appendChild(td);
+  });
+  tbody.appendChild(totalTr);
+
+  table.appendChild(tbody);
+  scheduleDiv.innerHTML = '';
+  scheduleDiv.appendChild(table);
+}
+
+// Save/load
+function saveState() {
+  localStorage.setItem('split-state', JSON.stringify({ personCount, members, expenses, customRatios }));
+}
+function loadState() {
+  const s = localStorage.getItem('split-state');
+  if (!s) return;
+  try {
+    const d = JSON.parse(s);
+    personCount = d.personCount || 2;
+    members = d.members || members;
+    expenses = d.expenses || [];
+    customRatios = d.customRatios || customRatios;
+  } catch(e) {}
+}
+
+window.addEventListener('beforeunload', saveState);
+loadState();
+setPersonCount(personCount);
+renderExpenses();
+</script>
+</body>
+</html>
